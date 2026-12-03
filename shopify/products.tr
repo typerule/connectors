@@ -1,0 +1,29 @@
+# The products of a store and their variants
+# (https://shopify.dev/docs/api/admin-rest/latest/resources/product): what `products/update`
+# sends.
+
+record ShopifyVariant from json:
+    id: Int
+    product_id: Int
+    title: Text
+    sku: Text?
+    price: Decimal
+    compare_at_price: Decimal?
+    inventory_quantity: Int?
+    barcode: Text?
+
+record ShopifyProduct from json:
+    id: Int
+    title: Text
+    handle: Text
+    status: Text                                 # active, draft, archived
+    vendor: Text?
+    product_type: Text?
+    tags: Text?
+    variants: [ShopifyVariant]
+    updated_at: DateTime
+
+
+# The variant of a product with that SKU.
+fn shopify_variant_by_sku(p: ShopifyProduct, sku: Text) -> ShopifyVariant?:
+    return p.variants.where(v => v.sku == sku).first()

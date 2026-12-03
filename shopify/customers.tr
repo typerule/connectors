@@ -1,0 +1,32 @@
+# The customers of a store and their addresses
+# (https://shopify.dev/docs/api/admin-rest/latest/resources/customer).
+
+record ShopifyAddress from json:
+    first_name: Text?
+    last_name: Text?
+    company: Text?
+    address1: Text?
+    address2: Text?
+    city: Text?
+    zip: Text?
+    province_code: Text?
+    country_code: Text?
+    phone: Text?
+
+record ShopifyCustomer from json:
+    id: Int
+    email: Text?
+    first_name: Text?
+    last_name: Text?
+    phone: Text?
+    default_address: ShopifyAddress?
+    created_at: DateTime?
+    updated_at: DateTime?
+
+
+# How a customer is named: first and last name, else the email.
+fn shopify_customer_name(c: ShopifyCustomer) -> Text:
+    let first = c.first_name ?? ""
+    let last = c.last_name ?? ""
+    let name = f"{first} {last}".trim()
+    return name if name.len() > 0 else c.email ?? f"customer {c.id}"

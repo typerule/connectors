@@ -1,0 +1,34 @@
+{
+  "id": "evt_3QxS1aLkdIwHu7ix0Wd1Qe5Z",
+  "object": "event",
+  "api_version": "2025-09-30.clover",
+  "created": 1764590412,
+  "data": {
+    "object": {
+      "id": "pi_3QxS1aLkdIwHu7ix0kTq9bXr",
+      "object": "payment_intent",
+      "amount": 4590,
+      "amount_capturable": 0,
+      "amount_received": 4590,
+      "capture_method": "automatic_async",
+      "client_secret": "pi_3QxS1aLkdIwHu7ix0kTq9bXr_secret_x7Kc2mYb0Qw",
+      "confirmation_method": "automatic",
+      "created": 1764590398,
+      "currency": "eur",
+      "customer": "cus_RqE4Zt0aYb1Cd2",
+      "description": "Order A-1042",
+      "last_payment_error": null,
+      "latest_charge": "ch_3QxS1aLkdIwHu7ix0pLm4Hn2",
+      "livemode": false,
+      "metadata": { "reference": "A-1042" },
+      "payment_method": "pm_1QxS19LkdIwHu7ixq0RtVw3y",
+      "payment_method_types": ["card"],
+      "receipt_email": "anna@example.com",
+      "status": "succeeded"
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": "req_8sXwQ2kz0aBcDe", "idempotency_key": "typerule-41" },
+  "type": "payment_intent.succeeded"
+}

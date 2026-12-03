@@ -1,0 +1,32 @@
+{
+  "id": "evt_3QxS1aLkdIwHu7ix0Rf8Gh9J",
+  "object": "event",
+  "api_version": "2025-09-30.clover",
+  "created": 1764677001,
+  "data": {
+    "object": {
+      "id": "ch_3QxS1aLkdIwHu7ix0pLm4Hn2",
+      "object": "charge",
+      "amount": 4590,
+      "amount_captured": 4590,
+      "amount_refunded": 4590,
+      "captured": true,
+      "created": 1764590399,
+      "currency": "eur",
+      "customer": "cus_RqE4Zt0aYb1Cd2",
+      "description": "Order A-1042",
+      "livemode": false,
+      "metadata": { "reference": "A-1042" },
+      "paid": true,
+      "payment_intent": "pi_3QxS1aLkdIwHu7ix0kTq9bXr",
+      "receipt_url": "https://pay.stripe.com/receipts/payment/CAcaFwoVYWNjdF8x",
+      "refunded": true,
+      "status": "succeeded"
+    },
+    "previous_attributes": { "amount_refunded": 0, "refunded": false }
+  },
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": "req_Ab1Cd2Ef3Gh4Ij", "idempotency_key": "f1e2d3c4-refund" },
+  "type": "charge.refunded"
+}

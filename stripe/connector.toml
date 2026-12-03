@@ -1,0 +1,26 @@
+[connector]
+name = "stripe"
+version = "1.0.0"
+title = "Stripe"
+description = "Payments with Stripe: PaymentIntents and Checkout Sessions made by an outbound, and the webhooks of payments, refunds and checkouts as typed records."
+api = "2025-09-30.clover"      # the Stripe-Version every request sends
+docs = "https://docs.stripe.com/api"
+
+[connection]
+kind = "http"
+url = "https://api.stripe.com"
+bearer = { setting = "api_key" }
+headers = { "Stripe-Version" = "2025-09-30.clover" }
+inbound_signature = "stripe"
+inbound_secret = { setting = "webhook_secret" }
+rate = "25/s"
+
+[settings.api_key]
+title = "Secret key"
+description = "The secret key of the account: `sk_live_…`, or `sk_test_…` for its test mode."
+secret = true
+
+[settings.webhook_secret]
+title = "Webhook signing secret"
+description = "The signing secret of the webhook endpoints (`whsec_…`), in the Dashboard's Webhooks."
+secret = true

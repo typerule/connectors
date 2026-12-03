@@ -1,0 +1,37 @@
+{
+  "id": "evt_3QxS3bLkdIwHu7ix1aB2cD3e",
+  "object": "event",
+  "api_version": "2025-09-30.clover",
+  "created": 1764590530,
+  "data": {
+    "object": {
+      "id": "pi_3QxS3bLkdIwHu7ix1Fg5Hj6K",
+      "object": "payment_intent",
+      "amount": 1200,
+      "amount_received": 0,
+      "client_secret": "pi_3QxS3bLkdIwHu7ix1Fg5Hj6K_secret_9pQrS",
+      "created": 1764590521,
+      "currency": "eur",
+      "customer": null,
+      "description": "Order A-1043",
+      "last_payment_error": {
+        "code": "card_declined",
+        "decline_code": "insufficient_funds",
+        "doc_url": "https://docs.stripe.com/error-codes/card-declined",
+        "message": "Your card has insufficient funds.",
+        "type": "card_error"
+      },
+      "latest_charge": "ch_3QxS3bLkdIwHu7ix1Lm7Np8Q",
+      "livemode": false,
+      "metadata": { "reference": "A-1043" },
+      "payment_method": null,
+      "payment_method_types": ["card"],
+      "receipt_email": null,
+      "status": "requires_payment_method"
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": "req_Tz0p1Qr2St3Uv4", "idempotency_key": null },
+  "type": "payment_intent.payment_failed"
+}

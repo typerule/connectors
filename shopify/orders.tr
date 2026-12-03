@@ -1,0 +1,39 @@
+# The orders of a store (https://shopify.dev/docs/api/admin-rest/latest/resources/order): what
+# the webhooks `orders/create` and `orders/paid` send. Amounts are text in Shopify's JSON
+# ("45.90"), read as decimals in the order's currency.
+
+from .customers import ShopifyCustomer, ShopifyAddress
+
+enum ShopifyFinancialStatus:
+    pending, authorized, partially_paid, paid, partially_refunded, refunded, voided, expired
+
+record ShopifyLineItem from json:
+    id: Int
+    product_id: Int?
+    variant_id: Int?
+    sku: Text?
+    title: Text
+    quantity: Int
+    price: Decimal
+    requires_shipping: Bool?
+
+record ShopifyOrder from json:
+    id: Int
+    name: Text                                   # "#1001", as the store shows it
+    number: Int at "order_number"
+    email: Text?
+    currency: Text
+    total: Decimal at "total_price"
+    subtotal: Decimal? at "subtotal_price"
+    tax: Decimal? at "total_tax"
+    financial_status: ShopifyFinancialStatus
+    fulfillment_status: Text?                    # none, partial, fulfilled
+    note: Text?
+    tags: Text?
+    customer: ShopifyCustomer?
+    shipping_address: ShopifyAddress?
+    lines: [ShopifyLineItem] at "line_items"
+    created_at: DateTime
+    updated_at: DateTime?
+    cancelled_at: DateTime?
+    test: Bool?

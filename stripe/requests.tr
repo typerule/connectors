@@ -1,0 +1,57 @@
+# What an outbound sends to Stripe: its API takes forms (`from form`), with the keys in
+# brackets (`metadata[reference]`). `post("/v1/payment_intents", stripe_payment_intent(…))` in an
+# `outbound … via <connection> as e:`, with `reply StripePaymentIntent` to read the answer.
+
+from .objects import stripe_minor_units
+
+# POST /v1/payment_intents (https://docs.stripe.com/api/payment_intents/create)
+record StripePaymentIntentCreate from form:
+    amount: Decimal decimals 0                   # in the smallest unit: `stripe_minor_units(12.50, "eur")`
+    currency: Text
+    customer: Text?
+    description: Text?
+    receipt_email: Text?
+    reference: Text? at "metadata.reference"
+    automatic_payment_methods: Bool? at "automatic_payment_methods.enabled"
+    capture_method: Text?                        # automatic (the default), manual
+    confirm: Bool?
+    payment_method: Text?
+
+record StripeCheckoutLine from form:
+    quantity: Int
+    price: Text?                                 # a Price of the Dashboard (`price_…`)
+    currency: Text? at "price_data.currency"     # or the price written here
+    unit_amount: Decimal? at "price_data.unit_amount" decimals 0
+    name: Text? at "price_data.product_data.name"
+
+# POST /v1/checkout/sessions (https://docs.stripe.com/api/checkout/sessions/create)
+record StripeCheckoutSessionCreate from form:
+    mode: Text
+    success_url: Text
+    cancel_url: Text?
+    customer: Text?
+    customer_email: Text?
+    client_reference_id: Text?
+    reference: Text? at "metadata.reference"
+    lines: [StripeCheckoutLine] at "line_items"
+
+
+# A payment of `amount` (a decimal: 12.50) for `reference` (an order's number), the methods of
+# the Dashboard's settings.
+fn stripe_payment_intent(amount: Decimal, currency: Text, reference: Text, description: Text? = none, receipt_email: Text? = none, customer: Text? = none) -> StripePaymentIntentCreate:
+    return StripePaymentIntentCreate(amount=stripe_minor_units(amount, currency), currency=currency.lower(),
+        reference=reference, description=description, receipt_email=receipt_email,
+        customer=customer, automatic_payment_methods=true)
+
+
+# A line of a Checkout Session with its price written here.
+fn stripe_checkout_line(name: Text, unit_price: Decimal, currency: Text, quantity: Int = 1) -> StripeCheckoutLine:
+    return StripeCheckoutLine(quantity=quantity, currency=currency.lower(),
+        unit_amount=stripe_minor_units(unit_price, currency), name=name)
+
+
+# A Checkout Session of a payment: Stripe's page, back to `success_url` once paid.
+fn stripe_checkout(reference: Text, lines: [StripeCheckoutLine], success_url: Text, cancel_url: Text? = none, customer_email: Text? = none) -> StripeCheckoutSessionCreate:
+    return StripeCheckoutSessionCreate(mode="payment", success_url=success_url, cancel_url=cancel_url,
+        customer_email=customer_email, client_reference_id=reference, reference=reference,
+        lines=lines)

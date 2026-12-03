@@ -1,0 +1,73 @@
+# A small shop that takes its payments with Stripe: what the tests of the connector run on,
+# through the connection `stripe` (as a project names it in its typerule.toml).
+
+from connectors.stripe.objects import StripePaymentIntent, StripeCheckoutSession, stripe_amount
+from connectors.stripe.events import StripePaymentSucceeded, StripePaymentFailed, StripeChargeRefunded, StripeCheckoutCompleted
+from connectors.stripe.requests import stripe_payment_intent, stripe_checkout, stripe_checkout_line
+
+entity Order:
+    number: Text
+    total: Decimal
+    email: Text?
+    state: enum(Open, Paid, Failed, Refunded) default Open
+    payment: Text?
+    checkout_url: Text?
+    note: Text?
+
+    action pay():
+        emit PaymentRequested(order=self)
+
+    action pay_online():
+        emit CheckoutRequested(order=self)
+
+event PaymentRequested(order: Order)
+event CheckoutRequested(order: Order)
+
+outbound PaymentRequested via stripe as e:
+    reply StripePaymentIntent
+    key f"payment-{e.order.number}"
+    post("/v1/payment_intents", stripe_payment_intent(e.order.total, "EUR", e.order.number,
+        description=f"Order {e.order.number}", receipt_email=e.order.email))
+
+on PaymentRequested delivered as d:
+    d.event.order.payment = d.reply?.id
+
+on CheckoutRequested delivered as d:
+    d.event.order.checkout_url = d.reply?.url
+
+outbound CheckoutRequested via stripe as e:
+    reply StripeCheckoutSession
+    post("/v1/checkout/sessions", stripe_checkout(e.order.number,
+        [stripe_checkout_line(f"Order {e.order.number}", e.order.total, "EUR")],
+        "https://shop.example.com/thanks", customer_email=e.order.email))
+
+inbound PaymentIn via stripe path "/payments/succeeded" as m: StripePaymentSucceeded:
+    key m.id
+    let i = m.intent
+    let o = Order.where(x => x.number == (i.reference ?? "")).first() ?? fail f"no order {i.reference}"
+    if stripe_amount(i.amount_received ?? 0, i.currency) != o.total:
+        fail f"{i.id} paid {stripe_amount(i.amount_received ?? 0, i.currency)}, the order is {o.total}"
+    o.payment = i.id
+    o.state = Paid
+
+inbound PaymentFailedIn via stripe path "/payments/failed" as m: StripePaymentFailed:
+    key m.id
+    let o = Order.where(x => x.number == (m.intent.reference ?? "")).first() ?? fail "no order"
+    o.state = Failed
+    o.note = m.intent.error?.message
+
+inbound RefundIn via stripe path "/charges/refunded" as m: StripeChargeRefunded:
+    key m.id
+    let o = Order.where(x => x.payment == m.charge.payment_intent).first() ?? fail "no order"
+    if m.charge.refunded:
+        o.state = Refunded
+    o.note = f"refunded {stripe_amount(m.charge.amount_refunded, m.charge.currency)}"
+
+inbound CheckoutIn via stripe path "/checkout/completed" as m: StripeCheckoutCompleted:
+    key m.id
+    let s = m.session
+    let o = Order.where(x => x.number == (s.client_reference_id ?? "")).first() ?? fail "no order"
+    if s.payment_status == "paid":
+        o.state = Paid
+        o.payment = s.payment_intent
+        o.email = s.customer_details?.email

@@ -1,0 +1,37 @@
+{
+  "id": "evt_1QxT2cLkdIwHu7ixKl9Mn0Op",
+  "object": "event",
+  "api_version": "2025-09-30.clover",
+  "created": 1764592000,
+  "data": {
+    "object": {
+      "id": "cs_test_a1B2c3D4e5F6g7H8i9J0kLmNoPqRsTuVwXyZ",
+      "object": "checkout.session",
+      "amount_subtotal": 2500,
+      "amount_total": 2500,
+      "cancel_url": "https://shop.example.com/cart",
+      "client_reference_id": "A-1044",
+      "created": 1764591800,
+      "currency": "eur",
+      "customer": null,
+      "customer_details": {
+        "address": { "city": "Milano", "country": "IT", "line1": "Via Roma 1", "postal_code": "20121" },
+        "email": "bruno@example.com",
+        "name": "Bruno Neri",
+        "phone": null
+      },
+      "livemode": false,
+      "metadata": { "reference": "A-1044" },
+      "mode": "payment",
+      "payment_intent": "pi_3QxT2bLkdIwHu7ix2Qr3St4U",
+      "payment_status": "paid",
+      "status": "complete",
+      "success_url": "https://shop.example.com/thanks",
+      "url": null
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "checkout.session.completed"
+}

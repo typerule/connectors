@@ -1,0 +1,56 @@
+# A small shop whose orders come from a Shopify store: what the tests of the connector run on,
+# through the connection `shopify` (as a project names it in its typerule.toml).
+
+from connectors.shopify.orders import ShopifyOrder
+from connectors.shopify.products import ShopifyProduct, shopify_variant_by_sku
+from connectors.shopify.customers import shopify_customer_name
+from connectors.shopify.fulfillments import ShopifyFulfillment, shopify_fulfillment
+
+entity Item:
+    sku: Text
+    price: Decimal
+    stock: Int default 0
+
+entity Sale:
+    shop_id: Int
+    number: Text
+    customer: Text
+    city: Text?
+    total: Decimal
+    lines: Int
+    paid: Bool default false
+    fulfillment_order: Int?
+    tracking: Text?
+    shipped: Bool default false
+
+    action ship(tracking_number: Text):
+        tracking = tracking_number
+        emit Shipped(sale=self)
+
+event Shipped(sale: Sale)
+
+outbound Shipped via shopify as e:
+    reply ShopifyFulfillment
+    post("/fulfillments.json", shopify_fulfillment(e.sale.fulfillment_order ?? 0,
+        tracking_number=e.sale.tracking, company="DHL"))
+
+on Shipped delivered as d:
+    d.event.sale.shipped = d.reply?.status == "success"
+
+inbound OrderIn via shopify path "/orders/create" as m: ShopifyOrder:
+    key f"{m.id}"
+    Sale(shop_id=m.id, number=m.name, customer=shopify_customer_name(m.customer ?? fail "no customer"),
+        city=m.shipping_address?.city, total=m.total, lines=m.lines.count(),
+        paid=m.financial_status is paid)
+
+inbound OrderPaidIn via shopify path "/orders/paid" as m: ShopifyOrder:
+    key f"{m.id}-paid"
+    let s = Sale.where(x => x.shop_id == m.id).first() ?? fail f"no sale {m.name}"
+    s.paid = true
+
+inbound ProductIn via shopify path "/products/update" as m: ShopifyProduct:
+    latest by m.id using m.updated_at
+    for i in Item.all():
+        if let v = shopify_variant_by_sku(m, i.sku):
+            i.price = v.price
+            i.stock = v.inventory_quantity ?? 0

@@ -1,0 +1,67 @@
+# The connector with the payloads Stripe sends (tests/payloads, as its webhooks have them) and
+# the answers its API gives.
+
+from tests.app import Order, PaymentRequested, CheckoutRequested
+
+test "a payment that succeeded pays its order":
+    let o = Order(number="A-1042", total=45.90)
+    receive PaymentIn file "tests/payloads/payment_intent.succeeded.json"
+    expect o.state is Paid
+    expect o.payment == "pi_3QxS1aLkdIwHu7ix0kTq9bXr"
+
+test "the same event twice is handled once":
+    let o = Order(number="A-1042", total=45.90)
+    receive PaymentIn file "tests/payloads/payment_intent.succeeded.json"
+    o.state = Open
+    receive PaymentIn file "tests/payloads/payment_intent.succeeded.json"
+    expect o.state is Open
+
+test "a payment of another amount is refused":
+    Order(number="A-1042", total=40.00)
+    expect_error "paid 45.9, the order is 40":
+        receive PaymentIn file "tests/payloads/payment_intent.succeeded.json"
+
+test "a failed payment says why":
+    let o = Order(number="A-1043", total=12.00)
+    receive PaymentFailedIn file "tests/payloads/payment_intent.payment_failed.json"
+    expect o.state is Failed
+    expect o.note == "Your card has insufficient funds."
+
+test "a refund is noted on the order":
+    let o = Order(number="A-1042", total=45.90, payment="pi_3QxS1aLkdIwHu7ix0kTq9bXr", state=Paid)
+    receive RefundIn file "tests/payloads/charge.refunded.json"
+    expect o.state is Refunded
+    expect o.note == "refunded 45.9"
+
+test "a completed checkout pays its order":
+    let o = Order(number="A-1044", total=25.00)
+    receive CheckoutIn file "tests/payloads/checkout.session.completed.json"
+    expect o.state is Paid
+    expect o.payment == "pi_3QxT2bLkdIwHu7ix2Qr3St4U"
+    expect o.email == "bruno@example.com"
+
+test "an order asks Stripe for a StripePaymentIntent and keeps its id":
+    let o = Order(number="A-1045", total=19.99, email="carla@example.com")
+    o.pay()
+    expect sent PaymentRequested(order=o)
+    deliver PaymentRequested reply StripePaymentIntent(id="pi_3QxU", amount=1999, currency="eur",
+        status=requires_payment_method, created=1764600000, livemode=false)
+    expect o.payment == "pi_3QxU"
+
+test "an online payment gets the page of a Checkout Session":
+    let o = Order(number="A-1046", total=25.00)
+    o.pay_online()
+    deliver CheckoutRequested reply StripeCheckoutSession(id="cs_test_1", mode="payment",
+        payment_status="unpaid", created=1764600000, url="https://checkout.stripe.com/c/pay/cs_test_1")
+    expect o.checkout_url == "https://checkout.stripe.com/c/pay/cs_test_1"
+
+test "a request is the form Stripe reads":
+    let r = stripe_payment_intent(12.50, "EUR", "A-1", description="Order A-1")
+    expect r.form() == "amount=1250&currency=eur&description=Order+A-1&metadata%5Breference%5D=A-1&automatic_payment_methods%5Benabled%5D=true"
+    let c = stripe_checkout("A-2", [stripe_checkout_line("Mug", 8.00, "EUR", quantity=2)], "https://shop.example.com/thanks")
+    expect c.form() == "mode=payment&success_url=https%3A%2F%2Fshop.example.com%2Fthanks&client_reference_id=A-2&metadata%5Breference%5D=A-2&line_items%5B0%5D%5Bquantity%5D=2&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=800&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Mug"
+
+test "amounts in the smallest unit":
+    expect stripe_amount(4590, "eur") == 45.90
+    expect stripe_amount(500, "JPY") == 500
+    expect stripe_minor_units(12.505, "usd") == 1250

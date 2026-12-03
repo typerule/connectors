@@ -1,0 +1,46 @@
+{
+  "id": 8123456789012,
+  "admin_graphql_api_id": "gid://shopify/Product/8123456789012",
+  "body_html": "<p>Single origin, medium roast.</p>",
+  "created_at": "2026-10-02T08:30:00+02:00",
+  "handle": "coffee-beans",
+  "product_type": "Coffee",
+  "published_at": "2026-10-02T08:31:00+02:00",
+  "published_scope": "global",
+  "status": "active",
+  "tags": "coffee, beans",
+  "template_suffix": null,
+  "title": "Coffee beans",
+  "updated_at": "2026-12-02T16:45:12+01:00",
+  "vendor": "Beans & Leaves",
+  "variants": [
+    {
+      "id": 44123456789012,
+      "product_id": 8123456789012,
+      "title": "1 kg",
+      "price": "19.50",
+      "sku": "BEANS-01",
+      "position": 1,
+      "compare_at_price": "21.00",
+      "barcode": "8001234567890",
+      "inventory_quantity": 42,
+      "created_at": "2026-10-02T08:30:00+02:00",
+      "updated_at": "2026-12-02T16:45:12+01:00"
+    },
+    {
+      "id": 44123456789013,
+      "product_id": 8123456789012,
+      "title": "250 g",
+      "price": "5.90",
+      "sku": "BEANS-02",
+      "position": 2,
+      "compare_at_price": null,
+      "barcode": null,
+      "inventory_quantity": 0,
+      "created_at": "2026-10-02T08:30:00+02:00",
+      "updated_at": "2026-12-02T16:45:12+01:00"
+    }
+  ],
+  "options": [{ "id": 10293847561, "name": "Size", "position": 1, "values": ["1 kg", "250 g"] }],
+  "images": []
+}

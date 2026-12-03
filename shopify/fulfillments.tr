@@ -1,0 +1,28 @@
+# A fulfillment sent back to the store with its tracking: `POST /fulfillments.json`
+# (https://shopify.dev/docs/api/admin-rest/latest/resources/fulfillment), for the fulfillment
+# orders of an order (`GET /orders/{id}/fulfillment_orders.json`).
+
+record ShopifyFulfillmentOrderLines from json:
+    fulfillment_order_id: Int
+
+record ShopifyFulfillmentCreate from json:
+    orders: [ShopifyFulfillmentOrderLines] at "fulfillment.line_items_by_fulfillment_order"
+    tracking_number: Text? at "fulfillment.tracking_info.number"
+    tracking_company: Text? at "fulfillment.tracking_info.company"
+    tracking_url: Text? at "fulfillment.tracking_info.url"
+    notify_customer: Bool at "fulfillment.notify_customer"
+
+# What the store answers.
+record ShopifyFulfillment from json:
+    id: Int at "fulfillment.id"
+    order_id: Int at "fulfillment.order_id"
+    status: Text at "fulfillment.status"         # pending, open, success, cancelled, error, failure
+    tracking_number: Text? at "fulfillment.tracking_number"
+    tracking_url: Text? at "fulfillment.tracking_url"
+
+
+# A fulfillment of a fulfillment order, with its tracking, telling the customer.
+fn shopify_fulfillment(fulfillment_order_id: Int, tracking_number: Text? = none, company: Text? = none, url: Text? = none, notify: Bool = true) -> ShopifyFulfillmentCreate:
+    return ShopifyFulfillmentCreate(orders=[ShopifyFulfillmentOrderLines(fulfillment_order_id=fulfillment_order_id)],
+        tracking_number=tracking_number, tracking_company=company, tracking_url=url,
+        notify_customer=notify)

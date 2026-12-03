@@ -1,0 +1,76 @@
+# The objects of Stripe's API the webhooks carry and the requests get back, with the fields that
+# matter to an app (https://docs.stripe.com/api). Amounts are in the currency's smallest unit
+# (cents for EUR and USD), as Stripe writes them; `stripe_amount()` turns them into a decimal.
+
+enum StripeIntentStatus:
+    requires_payment_method, requires_confirmation, requires_action, processing
+    requires_capture, canceled, succeeded
+
+record StripePaymentError from json:
+    code: Text?
+    decline_code: Text?
+    message: Text?
+    kind: Text? at "type"
+
+record StripePaymentIntent from json:
+    id: Text
+    amount: Int
+    amount_received: Int?
+    currency: Text
+    status: StripeIntentStatus
+    customer: Text?
+    description: Text?
+    latest_charge: Text?
+    receipt_email: Text?
+    reference: Text? at "metadata.reference"     # what `stripe_payment_intent(…)` put there
+    error: StripePaymentError? at "last_payment_error"
+    client_secret: Text?
+    created: Int
+    livemode: Bool
+
+record StripeCharge from json:
+    id: Text
+    amount: Int
+    amount_refunded: Int
+    currency: Text
+    payment_intent: Text?
+    refunded: Bool
+    paid: Bool
+    reference: Text? at "metadata.reference"
+    created: Int
+
+record StripeCustomerDetails from json:
+    email: Text?
+    name: Text?
+
+record StripeCheckoutSession from json:
+    id: Text
+    mode: Text                                   # payment, subscription, setup
+    status: Text?                                # open, complete, expired
+    payment_status: Text                         # paid, unpaid, no_payment_required
+    amount_total: Int?
+    currency: Text?
+    customer: Text?
+    customer_details: StripeCustomerDetails?
+    payment_intent: Text?
+    client_reference_id: Text?
+    reference: Text? at "metadata.reference"
+    url: Text?
+    created: Int
+
+
+# A decimal amount from Stripe's smallest unit: 1250 → 12.50. Currencies without decimals
+# (JPY, KRW) are already whole: `stripe_amount(500, "jpy")` → 500.
+fn stripe_amount(minor: Int, currency: Text) -> Decimal:
+    return minor * 1.0 if stripe_zero_decimal(currency) else minor / 100
+
+
+# Stripe's smallest unit from a decimal amount, a whole number: 12.50 → 1250 (a field of a
+# request written with `decimals 0`).
+fn stripe_minor_units(amount: Decimal, currency: Text) -> Decimal:
+    let scaled = amount if stripe_zero_decimal(currency) else amount * 100
+    return scaled.round(0)
+
+
+fn stripe_zero_decimal(currency: Text) -> Bool:
+    return currency.lower() in ["bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf"]

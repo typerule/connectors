@@ -1,0 +1,48 @@
+# The connector with the payloads a store sends (tests/payloads, as its webhooks have them)
+# and the answers of its Admin API.
+
+from tests.app import Item, Sale, Shipped
+
+test "a new order of the store is a sale":
+    receive OrderIn file "tests/payloads/orders_create.json"
+    let s = Sale.where(x => x.number == "#1001").first() ?? fail "no sale"
+    expect s.customer == "Bruno Neri"
+    expect s.city == "Milano"
+    expect s.total == 45.90
+    expect s.lines == 2
+    expect not s.paid
+
+test "the same webhook twice is handled once":
+    receive OrderIn file "tests/payloads/orders_create.json"
+    receive OrderIn file "tests/payloads/orders_create.json"
+    expect Sale.count() == 1
+
+test "a paid order is paid":
+    receive OrderIn file "tests/payloads/orders_create.json"
+    receive OrderPaidIn file "tests/payloads/orders_paid.json"
+    expect (Sale.where(x => x.shop_id == 5893721653467).first() ?? fail "no sale").paid
+
+test "a paid order of no sale is refused":
+    expect_error "no sale #1001":
+        receive OrderPaidIn file "tests/payloads/orders_paid.json"
+
+test "a product updated changes the price and the stock of its items":
+    let beans = Item(sku="BEANS-01", price=18.95)
+    let small = Item(sku="BEANS-02", price=5.50, stock=3)
+    receive ProductIn file "tests/payloads/products_update.json"
+    expect beans.price == 19.50
+    expect beans.stock == 42
+    expect small.stock == 0
+
+test "a sale shipped is fulfilled in the store with its tracking":
+    receive OrderIn file "tests/payloads/orders_create.json"
+    let s = Sale.where(x => x.number == "#1001").first() ?? fail "no sale"
+    s.fulfillment_order = 1046000793
+    s.ship("JD014600006754")
+    expect sent Shipped(sale=s)
+    deliver Shipped reply ShopifyFulfillment(id=255858046, order_id=5893721653467, status="success",
+        tracking_number="JD014600006754")
+    expect s.shipped
+
+test "a fulfillment is the JSON the Admin API reads":
+    expect shopify_fulfillment(1046000793, tracking_number="JD014600006754", company="DHL").json() == "{\"fulfillment\":{\"line_items_by_fulfillment_order\":[{\"fulfillment_order_id\":1046000793}],\"tracking_info\":{\"number\":\"JD014600006754\",\"company\":\"DHL\"},\"notify_customer\":true}}"

@@ -1,0 +1,41 @@
+# The webhooks of Stripe: an event (https://docs.stripe.com/api/events/object) whose
+# `data.object` is the object it is about. Each event type gets an endpoint of its own in the
+# Dashboard, `https://<app>/in/<connection>/<path>`, read as the record of its type.
+
+from .objects import StripePaymentIntent, StripeCharge, StripeCheckoutSession
+
+# payment_intent.succeeded
+record StripePaymentSucceeded from json:
+    id: Text
+    kind: Text at "type"
+    api_version: Text?
+    created: Int
+    livemode: Bool
+    intent: StripePaymentIntent at "data.object"
+
+# payment_intent.payment_failed: `intent.error` says why
+record StripePaymentFailed from json:
+    id: Text
+    kind: Text at "type"
+    api_version: Text?
+    created: Int
+    livemode: Bool
+    intent: StripePaymentIntent at "data.object"
+
+# charge.refunded: `charge.amount_refunded` is all that is refunded so far
+record StripeChargeRefunded from json:
+    id: Text
+    kind: Text at "type"
+    api_version: Text?
+    created: Int
+    livemode: Bool
+    charge: StripeCharge at "data.object"
+
+# checkout.session.completed
+record StripeCheckoutCompleted from json:
+    id: Text
+    kind: Text at "type"
+    api_version: Text?
+    created: Int
+    livemode: Bool
+    session: StripeCheckoutSession at "data.object"
