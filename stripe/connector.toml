@@ -1,6 +1,6 @@
 [connector]
 name = "stripe"
-version = "1.0.0"
+version = "1.0.1"
 title = "Stripe"
 description = "Payments with Stripe: PaymentIntents and Checkout Sessions made by an outbound, and the webhooks of payments, refunds and checkouts as typed records."
 api = "2025-09-30.clover"      # the Stripe-Version every request sends

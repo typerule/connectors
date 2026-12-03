@@ -58,4 +58,6 @@ tar -czf stripe-1.0.0.tar.gz -C stripe .
 # POST /admin/connectors with the .tar.gz (the control's admin API)
 ```
 
-This repository is local: it is not on GitHub.
+This repository is github.com/typerule/connectors; `q ship` pushes it with the others. The
+connectors are under the Apache License 2.0 (`LICENSE`), as the core is: a project that uses one
+has its sources in its own `connectors/` folder.

@@ -65,3 +65,6 @@ test "amounts in the smallest unit":
     expect stripe_amount(4590, "eur") == 45.90
     expect stripe_amount(500, "JPY") == 500
     expect stripe_minor_units(12.505, "usd") == 1250
+    # without decimals, but written with two by Stripe
+    expect stripe_minor_units(5000, "UGX") == 500000
+    expect stripe_amount(500, "isk") == 5

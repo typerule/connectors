@@ -60,7 +60,9 @@ record StripeCheckoutSession from json:
 
 
 # A decimal amount from Stripe's smallest unit: 1250 → 12.50. Currencies without decimals
-# (JPY, KRW) are already whole: `stripe_amount(500, "jpy")` → 500.
+# (JPY, KRW) are already whole: `stripe_amount(500, "jpy")` → 500. ISK and UGX have no decimals
+# but Stripe still writes them with two, always `00` (https://docs.stripe.com/currencies):
+# `stripe_amount(500, "ugx")` → 5.
 fn stripe_amount(minor: Int, currency: Text) -> Decimal:
     return minor * 1.0 if stripe_zero_decimal(currency) else minor / 100
 
@@ -73,4 +75,4 @@ fn stripe_minor_units(amount: Decimal, currency: Text) -> Decimal:
 
 
 fn stripe_zero_decimal(currency: Text) -> Bool:
-    return currency.lower() in ["bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf"]
+    return currency.lower() in ["bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "vnd", "vuv", "xaf", "xof", "xpf"]
